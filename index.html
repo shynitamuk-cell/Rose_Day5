@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Quest for the Resonant Rose</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Dancing+Script:wght@700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --bg: #03050a;
+            --cream: #f5f5dc;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: var(--bg);
+            color: var(--cream);
+            font-family: 'Playfair Display', serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* The Animation Stage */
+        #canvas-stage {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Cinematic UI Overlay */
+        .ui-layer {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: radial-gradient(circle, transparent 20%, rgba(3,5,10,0.8) 100%);
+            transition: opacity 1s ease;
+        }
+
+        .riddle-card {
+            background: rgba(10, 15, 25, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            color: var(--gold);
+            font-size: 2.2rem;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+        }
+
+        .riddle-text {
+            font-size: 1.3rem;
+            line-height: 1.7;
+            margin-bottom: 30px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            margin-top: 20px;
+        }
+
+        input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--gold);
+            color: white;
+            font-size: 1.5rem;
+            text-align: center;
+            width: 80%;
+            outline: none;
+            font-family: 'Dancing Script', cursive;
+            padding: 10px;
+        }
+
+        .btn-submit {
+            margin-top: 30px;
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 10px 30px;
+            font-family: 'Cinzel', serif;
+            cursor: pointer;
+            transition: 0.4s;
+            letter-spacing: 2px;
+        }
+
+        .btn-submit:hover {
+            background: var(--gold);
+            color: black;
+            box-shadow: 0 0 20px var(--gold);
+        }
+
+        /* The Love Note Overlay */
+        #love-note-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+  }
+
+        .note-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.5rem;
+            color: var(--gold);
+            max-width: 80%;
+            animation: fadeInBlur 2s ease forwards;
+        }
+
+        @keyframes fadeInBlur {
+            0% { opacity: 0; filter: blur(10px); transform: scale(0.9); }
+            100% { opacity: 1; filter: blur(0); transform: scale(1); }
+        }
+
+        .rose-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 20px var(--gold));
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-stage"></canvas>
+
+    <div class="ui-layer" id="game-ui">
+        <div class="riddle-card" id="card">
+            <h1 id="title">Level 1</h1>
+            <p class="riddle-text" id="riddle-display"></p>
+            <div class="input-wrapper">
+                <input type="text" id="answer-input" placeholder="Your heart's answer..." autocomplete="off">
+            </div>
+            <button class="btn-submit" onclick="checkAnswer()">Unlock the Rose</button>
+        </div>
+    </div>
+
+    <div id="love-note-overlay" onclick="closeNote()">
+        <div class="rose-icon" id="overlay-rose">🌹</div>
+        <div class="note-text" id="overlay-note"></div>
+        <p style="margin-top: 40px; color: #666;">(Click to continue the journey)</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas-stage');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        const levels = [
+            {
+                title: "Clue 1: Red Resonance",
+                riddle: "I am the wave that grows at a sweet spot, amplified by love’s own frequency. Find the concept where passion and vibration become one.",
+                answer: "resonance",
+                note: "The Destiny Constellation Collapse: Our stars rotate around a glowing sigil, merging into a dual-star eclipse.",
+                color: "#ff3366",
+                animation: "constellation"
+            },
+            {
+                title: "Clue 2: Orange Activation",
+                riddle: "What fiery concept breaks bonds and ignites desire in chemistry and life alike? It lowers the barrier; once crossed, warmth cascades.",
+                answer: "activation energy",
+                note: "The Firefly Memory Swarm: Every Δx moment of our past flashes in a neon orange swarm of chat-bubbles and light.",
+                color: "#ff9933",
+                animation: "fireflies"
+            },
+            {
+                title: "Clue 3: Yellow Entropy",
+                riddle: "Order slowly drifts into delightful chaos. The universe tends in one direction: from warmth to wander. Which concept is this?",
+                answer: "entropy",
+                note: "Two Heartbeats Synchronizing: Your chaotic line and my flat line lock into a single golden pulse.",
+                color: "#ffcc00",
+                animation: "heartbeat"
+            },
+            {
+                title: "Clue 4: Blue Mystery",
+                riddle: "A solution squared becomes negative. An idea conjured from imagination. Which math concept tinkers with reality?",
+                answer: "imaginary numbers",
+                note: "The Binary Potion Spiral: Our blue and green spirits twist like DNA until they become an inseparable blue rose.",
+                color: "#3366ff",
+                animation: "spiral"
+            }
+            // ... more levels can be added here following your descriptions
+        ];
+
+        let currentLevel = 0;
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            loadLevel();
+            animate();
+        }
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        function loadLevel() {
+            const level = levels[currentLevel];
+            document.getElementById('title').innerText = level.title;
+            document.getElementById('riddle-display').innerText = level.riddle;
+            document.getElementById('answer-input').value = "";
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('answer-input').value.toLowerCase().trim();
+            const level = levels[currentLevel];
+
+            if (input.includes(level.answer)) {
+                triggerSuccess(level);
+            } else {
+                failEffect();
+            }
+        }
+
+        function triggerSuccess(level) {
+            // Trigger the unique animation type
+            activeAnimation = level.animation;
+            
+            // Show the Love Note
+            document.getElementById('overlay-note').innerText = level.note;
+            document.getElementById('overlay-rose').style.color = level.color;
+            document.getElementById('love-note-overlay').style.display = 'flex';
+        }
+
+        function closeNote() {
+            document.getElementById('love-note-overlay').style.display = 'none';
+            currentLevel++;
+            if (currentLevel < levels.length) {
+                loadLevel();
+            } else {
+                finishGame();
+            }
+        }
+
+        function failEffect() {
+            const card = document.getElementById('card');
+            card.style.animation = "shake 0.5s";
+            setTimeout(() => card.style.animation = "", 500);
+            alert("The petals stay closed. Try again, Dreamer.");
+        }
+
+        function finishGame() {
+            document.getElementById('card').innerHTML = "<h1>The Rose Blooms Forever</h1><p class='note-text'>Your intellect and heart have converged.</p>";
+        }
+
+        // --- GOD-TIER ANIMATION ENGINE ---
+        let activeAnimation = "ambient";
+        let particles = [];
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            if (activeAnimation === "constellation") {
+                // Simplified Destiny Constellation logic
+                ctx.strokeStyle = "#d4af37";
+                ctx.beginPath();
+                ctx.arc(width/2 - 50, height/2, 5, 0, Math.PI*2);
+                ctx.arc(width/2 + 50, height/2, 5, 0, Math.PI*2);
+                ctx.stroke();
+                ctx.lineTo(width/2 - 50, height/2);
+                ctx.stroke();
+                // Add star-shattering effects here...
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        init();
+    </script>
+
+    <style>
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</body>
+</html>
